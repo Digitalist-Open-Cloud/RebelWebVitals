@@ -1,0 +1,317 @@
+@rwvGood: #1a8a4f;
+@rwvMid: #c98a1b;
+@rwvPoor: #c62f3d;
+
+// On a dashboard and in an exported widget there is no card around the page to give it room.
+.widget .rebelWebVitals {
+  padding: 0 15px 15px;
+}
+
+.rebelWebVitals {
+  [hidden] {
+    display: none !important;
+  }
+
+  .rwvHelp,
+  .rwvHint {
+    color: @theme-color-text-lighter;
+    max-width: 75ch;
+    margin: 0 0 14px;
+  }
+
+  h3 {
+    margin: 26px 0 8px !important;
+    padding: 0 !important;
+    font-size: 16px;
+  }
+
+  h4 {
+    margin: 18px 0 8px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .rwvGood {
+    color: @rwvGood;
+  }
+
+  .rwvMid {
+    color: @rwvMid;
+  }
+
+  .rwvPoor {
+    color: @rwvPoor;
+  }
+
+  .rwvBarGood {
+    background: @rwvGood;
+  }
+
+  .rwvBarMid {
+    background: @rwvMid;
+  }
+
+  .rwvBarPoor {
+    background: @rwvPoor;
+  }
+
+  .rwvVerdict {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    margin-bottom: 14px;
+    border-radius: 6px;
+    padding: 12px 14px;
+
+    strong {
+      font-size: 16px;
+    }
+
+    &.rwvVerdictPass {
+      background: fade(@rwvGood, 12%);
+    }
+
+    &.rwvVerdictNot {
+      background: fade(@rwvMid, 16%);
+    }
+
+    .rwvPill {
+      margin-left: auto;
+      border-radius: 10px;
+      padding: 1px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      background: @theme-color-background-base;
+    }
+  }
+
+  .rwvTiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rwvTile {
+    min-width: 0;
+    border: 1px solid @theme-color-border;
+    border-radius: 6px;
+    padding: 14px;
+
+    small {
+      color: @theme-color-text-lighter;
+    }
+  }
+
+  .rwvTileName {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: @theme-color-text-lighter;
+
+    b {
+      color: @theme-color-text;
+    }
+  }
+
+  .rwvValue {
+    font-size: 32px;
+    font-weight: bold;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rwvMore .rwvValue {
+    font-size: 22px;
+  }
+
+  .rwvSplit {
+    display: flex;
+    height: 8px;
+    margin: 10px 0 4px;
+    border-radius: 4px;
+    overflow: hidden;
+
+    i {
+      display: block;
+    }
+  }
+
+  .rwvSplitLabels,
+  .rwvSpreadLabels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: @theme-color-text-lighter;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rwvDevice {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rwvTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+
+    button {
+      border: 1px solid @theme-color-border;
+      border-radius: 14px;
+      padding: 2px 12px;
+      background: none;
+      color: @theme-color-text-lighter;
+      cursor: pointer;
+
+      &.rwvTabOn {
+        border-color: @theme-color-text;
+        background: @theme-color-text;
+        color: @theme-color-background-base;
+      }
+    }
+  }
+
+  .rwvTrend {
+    max-width: 900px;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    text {
+      fill: @theme-color-text-lighter;
+      font-size: 11px;
+    }
+
+    .rwvBandGood {
+      fill: fade(@rwvGood, 10%);
+    }
+
+    .rwvBandMid {
+      fill: fade(@rwvMid, 10%);
+    }
+
+    .rwvBandPoor {
+      fill: fade(@rwvPoor, 10%);
+    }
+
+    .rwvCurve {
+      fill: none;
+      stroke: @theme-color-text;
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+
+    circle.rwvGood {
+      fill: @rwvGood;
+    }
+
+    circle.rwvMid {
+      fill: @rwvMid;
+    }
+
+    circle.rwvPoor {
+      fill: @rwvPoor;
+    }
+  }
+
+  .rwvScroll {
+    overflow-x: auto;
+  }
+
+  .rwvPages {
+    width: 100%;
+    max-width: 900px;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: 9px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: normal;
+      color: @theme-color-text-lighter;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      white-space: normal;
+      word-break: break-all;
+    }
+  }
+
+  .rwvCell {
+    min-width: 66px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-weight: bold;
+    cursor: pointer;
+
+    &.rwvCellGood {
+      background: fade(@rwvGood, 14%);
+      color: @rwvGood;
+    }
+
+    &.rwvCellMid {
+      background: fade(@rwvMid, 18%);
+      color: darken(@rwvMid, 12%);
+    }
+
+    &.rwvCellPoor {
+      background: fade(@rwvPoor, 14%);
+      color: @rwvPoor;
+    }
+
+    &.rwvCellPicked {
+      border-color: currentColor;
+    }
+  }
+
+  .rwvSpreadBox {
+    max-width: 900px;
+  }
+
+  .rwvSpreadLabels {
+    position: relative;
+    height: 18px;
+
+    span {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+
+      &.rwvFirst {
+        transform: none;
+      }
+
+      &.rwvLast {
+        transform: translateX(-100%);
+      }
+    }
+  }
+
+  .rwvSpread {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 110px;
+
+    i {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+    }
+  }
+}

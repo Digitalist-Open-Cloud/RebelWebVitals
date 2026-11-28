@@ -1,0 +1,28 @@
+{
+    "name": "RebelWebVitals",
+    "description": "See how fast your pages are for real visitors: Core Web Vitals (LCP, INP, CLS) and FCP and TTFB, for the website, each page and each kind of device.",
+    "version": "5.0.0",
+    "theme": false,
+    "require": {
+        "matomo": ">=5.14.1-stable,<6.0.0-b1",
+        "php": ">=8.3.0"
+    },
+    "authors": [
+        {
+            "name": "Digitalist Open Cloud",
+            "email": "cloud@digitalist.com",
+            "homepage": "https://digitalist.cloud"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/Digitalist-Open-Cloud/RebelWebVitals/issues"
+    },
+    "homepage": "https://digitalist.cloud",
+    "license": "GPL v3+",
+    "keywords": [
+        "web vitals",
+        "core web vitals",
+        "performance",
+        "page speed"
+    ]
+}

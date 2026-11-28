@@ -1,0 +1,26 @@
+<div class="rebelWebVitals" data-texts="{{ texts|json_encode }}" data-metrics="{{ metrics|json_encode }}" data-core="{{ core|json_encode }}" data-over-time="{{ overTime }}">
+    <p class="rwvHelp">{{ 'RebelWebVitals_Help'|translate }}</p>
+
+    <div class="rwvReport" hidden>
+        <div class="rwvVerdict"></div>
+        <div class="rwvTiles rwvCore"></div>
+        <div class="rwvTiles rwvMore"></div>
+        <p class="rwvHelp">{{ 'RebelWebVitals_PercentileHelp'|translate }}</p>
+
+        <div class="rwvOverTime">
+            <h3>{{ 'RebelWebVitals_OverTime'|translate }}</h3>
+            <div class="rwvTabs" role="tablist"></div>
+            <div class="rwvTrend"></div>
+        </div>
+
+        <h3>{{ 'RebelWebVitals_PagesThatNeedWork'|translate }}</h3>
+        <p class="rwvHelp">{{ 'RebelWebVitals_PagesHelp'|translate }}</p>
+        <div class="rwvScroll"><table class="rwvPages"></table></div>
+        <p class="rwvHelp rwvAllPass" hidden></p>
+        <div class="rwvSpreadBox" hidden>
+            <h4 class="rwvSpreadTitle"></h4>
+            <div class="rwvSpread"></div>
+            <div class="rwvSpreadLabels"></div>
+        </div>
+    </div>
+</div>
