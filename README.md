@@ -91,12 +91,21 @@ shares of good and poor page views are exact.
 "Pages", "Devices" and "Browsers" are reports of Matomo's own kind: they can be exported, put in an emailed report, narrowed
 by a segment, and a row can be followed over time.
 
-## Segment
+## Segments
 
-"Had a page view with a poor Core Web Vital" (`webVitalsPoor`) picks the visits in which a page
-view had a poor LCP, INP or CLS (`webVitalsPoor==1`), or the visits whose measured page views had
-none (`webVitalsPoor==0`). Use it on any report of Matomo to see whether slow pages cost visits,
-goals or revenue. A visit that told no web vitals is in neither.
+Use them on any report of Matomo to see whether slow pages cost visits, goals or revenue. A
+segment picks visits: a visit is in it when one of its page views matches. A visit that told no
+web vitals is in none of them.
+
+| Segment | Picks the visits with a page view |
+|---|---|
+| `webVitalsPoor==1` | that had a poor LCP, INP or CLS |
+| `webVitalsPoor==0` | that had none of them poor |
+| `webVitalsLcp>4000` | whose LCP was over 4000 ms |
+| `webVitalsInp>500` | whose INP was over 500 ms |
+| `webVitalsCls>0.25` | whose CLS was over 0.25 |
+
+The three with a value take any limit, and `<`, `<=` and `>=` too.
 
 ## API
 

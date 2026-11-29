@@ -9,4 +9,5 @@
 - The reports "Pages", "Devices" and "Browsers" under "Web vitals": the 75th percentile of each vital for each page, each kind of device, each browser and each version of a browser.
 - The element behind LCP, INP and CLS is told with the value, by its tag, ID and classes, and shown for the picked page with the value of each element.
 - The segment "Had a page view with a poor Core Web Vital" (`webVitalsPoor`).
+- The segments `webVitalsLcp`, `webVitalsInp` and `webVitalsCls`: the visits with a page view whose vital is over or under a value.
 - The API methods `RebelWebVitals.get`, `RebelWebVitals.getPages`, `RebelWebVitals.getDevices`, `RebelWebVitals.getBrowsers`, `RebelWebVitals.getBrowserVersions` and `RebelWebVitals.getElements`, with the 75th percentile and the shares of good and poor page views of each vital.
