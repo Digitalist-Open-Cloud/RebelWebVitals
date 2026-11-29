@@ -135,6 +135,21 @@ class TrackingTest extends IntegrationTestCase
         $this->assertEquals(6, $this->report('get', 'day', 'webVitalsPoor==1')->getFirstRow()->getColumn('nb_vitals_pageviews'));
     }
 
+    public function testTheVisitsCanBePickedByTheValueOfAVital()
+    {
+        SiteWithVitals::trackVitalsOfEightPageViews();
+        $shifting = SiteWithVitals::startVisit(1);
+        SiteWithVitals::trackVitals($shifting, SiteWithVitals::HOME, ['rwv_lcp' => 1000, 'rwv_cls' => 900, 'rwv_inp' => 40]);
+
+        $visits = function (string $segment) {
+            return VisitsSummaryApi::getInstance()->get(1, 'day', self::DAY, $segment)->getFirstRow()->getColumn('nb_visits');
+        };
+
+        // Of 1000, 1200, 1600, 1800, 2400, 2800, 4500, 5200 and 9000 ms.
+        $this->assertEquals([3, 5], [$visits('webVitalsLcp>4000'), $visits('webVitalsLcp<=2400')]);
+        $this->assertEquals(1, $visits('webVitalsCls>0.8;webVitalsInp<50'));
+    }
+
     public function testAnotherPageViewOfTheVisitHasARowOfItsOwn()
     {
         $tracker = SiteWithVitals::startVisit(1);
