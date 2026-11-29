@@ -54,6 +54,11 @@ one request for most page views, and it is not counted as a page view or an even
 - A website that changes pages without loading a new one is measured when it is loaded, on the
   page it was loaded on.
 - The address of the page is stored without what follows `?` and `#`.
+- With LCP, INP and CLS comes the element behind the value: the largest text or picture, what was
+  clicked, what moved. It is described by its tag, ID and at most two classes, after the nearest
+  part of the page that has an ID, as `#main img.hero`. Never its text. A name with four digits
+  in a row is left out, in the browser and again on the server, as it can be the number of a
+  person or a case.
 
 Nothing is stored on the device of the visitor, and the measurements belong to the visit: they
 follow its consent and opt-out, and are deleted with it.
@@ -74,19 +79,30 @@ shares of good and poor page views are exact.
 
 - **Overview**: whether the website passes the Core Web Vitals and which of them are over their
   limit, each vital with its value and how its page views are split in good and poor, the vital
-  that holds the website back for each kind of device, a vital over the latest twelve periods,
-  and the pages that fail a Core Web Vital with the busiest first. Pick a value of a page to see
-  how its page views are spread over the steps.
+  that holds the website back for each kind of device, the vitals over time as a graph of Matomo, where a point opens its period,
+  and the pages that fail a Core Web Vital with the busiest first. Pick a page or one of its values to see
+  how many of its page views were good and poor, and the parts of that page behind the value
+  with the value of each.
 - **Pages**: a row for each page with its measured page views and the five vitals.
 - **Devices**: the same for each kind of device.
+- **Browsers**: the same for each browser, and for each version of each browser. Browsers do not
+  measure the same vitals, so a browser can lack a value.
 
-"Pages" and "Devices" are reports of Matomo's own kind: they can be exported, put in an emailed report, narrowed
+"Pages", "Devices" and "Browsers" are reports of Matomo's own kind: they can be exported, put in an emailed report, narrowed
 by a segment, and a row can be followed over time.
+
+## Segment
+
+"Had a page view with a poor Core Web Vital" (`webVitalsPoor`) picks the visits in which a page
+view had a poor LCP, INP or CLS (`webVitalsPoor==1`), or the visits whose measured page views had
+none (`webVitalsPoor==0`). Use it on any report of Matomo to see whether slow pages cost visits,
+goals or revenue. A visit that told no web vitals is in neither.
 
 ## API
 
 `RebelWebVitals.get` gives the website as one row, `RebelWebVitals.getPages` a row for each page
-and `RebelWebVitals.getDevices` a row for each kind of device.
+`RebelWebVitals.getDevices` a row for each kind of device, `RebelWebVitals.getBrowsers` a row for each
+browser and `RebelWebVitals.getBrowserVersions` a row for each version of each browser.
 
 ```
 ?module=API&method=RebelWebVitals.getPages&idSite=1&period=month&date=today&format=json&format_metrics=0
@@ -97,6 +113,9 @@ Each row has `nb_vitals_pageviews` and, for each of `lcp`, `inp`, `cls`, `fcp` a
 - `lcp_p75`: the 75th percentile, in seconds, and for `cls` its score.
 - `lcp_good_rate` and `lcp_poor_rate`: the share of the page views that were good and poor.
 - `nb_lcp_0` to `nb_lcp_12`: the page views in each step.
+
+`RebelWebVitals.getElements` gives the elements behind a Core Web Vital of a page, with `page`
+(the label of the row of `getPages`) and `metric` (`lcp`, `inp` or `cls`).
 
 A vital that no page view told has no `_p75` and no rates. Without `format_metrics=0` the values
 come as texts, such as `2.38 s` and `66.67%`.

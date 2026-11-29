@@ -19,12 +19,6 @@
     margin: 0 0 14px;
   }
 
-  h3 {
-    margin: 26px 0 8px !important;
-    padding: 0 !important;
-    font-size: 16px;
-  }
-
   h4 {
     margin: 18px 0 8px;
     font-size: 14px;
@@ -138,8 +132,7 @@
     }
   }
 
-  .rwvSplitLabels,
-  .rwvSpreadLabels {
+  .rwvSplitLabels {
     display: flex;
     justify-content: space-between;
     font-size: 12px;
@@ -153,74 +146,6 @@
     gap: 8px;
     margin-top: 4px;
     font-variant-numeric: tabular-nums;
-  }
-
-  .rwvTabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 10px;
-
-    button {
-      border: 1px solid @theme-color-border;
-      border-radius: 14px;
-      padding: 2px 12px;
-      background: none;
-      color: @theme-color-text-lighter;
-      cursor: pointer;
-
-      &.rwvTabOn {
-        border-color: @theme-color-text;
-        background: @theme-color-text;
-        color: @theme-color-background-base;
-      }
-    }
-  }
-
-  .rwvTrend {
-    max-width: 900px;
-
-    svg {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    text {
-      fill: @theme-color-text-lighter;
-      font-size: 11px;
-    }
-
-    .rwvBandGood {
-      fill: fade(@rwvGood, 10%);
-    }
-
-    .rwvBandMid {
-      fill: fade(@rwvMid, 10%);
-    }
-
-    .rwvBandPoor {
-      fill: fade(@rwvPoor, 10%);
-    }
-
-    .rwvCurve {
-      fill: none;
-      stroke: @theme-color-text;
-      stroke-width: 2;
-      stroke-linejoin: round;
-    }
-
-    circle.rwvGood {
-      fill: @rwvGood;
-    }
-
-    circle.rwvMid {
-      fill: @rwvMid;
-    }
-
-    circle.rwvPoor {
-      fill: @rwvPoor;
-    }
   }
 
   .rwvScroll {
@@ -252,6 +177,28 @@
     }
   }
 
+  .rwvPages:not(.rwvElements) tbody tr {
+    cursor: pointer;
+
+    &:hover td {
+      background: @theme-color-background-tinyContrast;
+    }
+  }
+
+  .rwvPageName {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: @theme-color-link;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .rwvElements b.rwvCell {
+    display: inline-block;
+    cursor: default;
+  }
+
   .rwvCell {
     min-width: 66px;
     border: 2px solid transparent;
@@ -280,38 +227,61 @@
     }
   }
 
-  .rwvSpreadBox {
-    max-width: 900px;
+  .rwvRowPicked td {
+    background: @theme-color-background-tinyContrast;
   }
 
-  .rwvSpreadLabels {
-    position: relative;
-    height: 18px;
+  // The picked value of the picked page, set off as one thing that belongs to the row above it.
+  .rwvDetail {
+    max-width: 900px;
+    margin-top: 14px;
+    border: 1px solid @theme-color-border;
+    border-left: 4px solid @theme-color-text-lighter;
+    border-radius: 6px;
+    padding: 14px 16px;
 
-    span {
-      position: absolute;
-      transform: translateX(-50%);
-      white-space: nowrap;
+    h4 {
+      margin: 0 0 6px;
+      word-break: break-all;
+    }
 
-      &.rwvFirst {
-        transform: none;
-      }
+    h5 {
+      margin: 18px 0 4px;
+      font-size: 14px;
+      font-weight: bold;
+    }
 
-      &.rwvLast {
-        transform: translateX(-100%);
-      }
+    p {
+      margin: 0 0 8px;
+    }
+
+    .rwvDetailValue b {
+      font-size: 18px;
+    }
+
+    .rwvDetailOf {
+      margin-top: 14px;
+      color: @theme-color-text-lighter;
+    }
+
+    .rwvSplit {
+      height: 12px;
+      margin: 0 0 8px;
     }
   }
 
-  .rwvSpread {
+  .rwvDetailSplit {
     display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 110px;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-variant-numeric: tabular-nums;
 
     i {
-      flex: 1;
-      border-radius: 2px 2px 0 0;
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      border-radius: 2px;
     }
   }
 }

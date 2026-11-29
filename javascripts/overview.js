@@ -6,24 +6,13 @@
  */
 
 (function () {
-    var SVG = 'http://www.w3.org/2000/svg';
     var MAX_PAGES = 10;
     var MAX_DEVICES = 3;
+    var MAX_ELEMENTS = 8;
 
     function el(tag, className, text) {
         var element = document.createElement(tag);
         element.className = className || '';
-        if (text !== undefined) {
-            element.textContent = text;
-        }
-        return element;
-    }
-
-    function svg(tag, attributes, text) {
-        var element = document.createElementNS(SVG, tag);
-        Object.keys(attributes).forEach(function (name) {
-            element.setAttribute(name, attributes[name]);
-        });
         if (text !== undefined) {
             element.textContent = text;
         }
@@ -64,7 +53,7 @@
         });
     }
 
-    // Asks the API. An answer that comes after the page was drawn again is dropped.
+    // Asks the API. An answer that comes after the widget was taken away is dropped.
     function ask(root, method, parameters, callback) {
         var ajax = new window.ajaxHelper();
         parameters.module = 'API';
@@ -152,96 +141,73 @@
         });
     }
 
-    function drawTrend(root) {
+    // What the picked value of the picked page was measured on.
+    function drawElements(root, elements) {
         var state = root.rebelWebVitals;
-        var metric = state.trend;
-        var limits = state.metrics[metric];
-        var names = Object.keys(state.periods);
-        var values = names.map(function (name) { return value(state.periods[name][0], metric); });
-
-        var tabs = root.querySelector('.rwvTabs');
-        tabs.textContent = '';
-        Object.keys(state.metrics).forEach(function (one) {
-            var tab = tabs.appendChild(el('button', one === metric ? 'rwvTabOn' : '', state.texts[one]));
-            tab.type = 'button';
-            tab.setAttribute('role', 'tab');
-            tab.setAttribute('aria-selected', one === metric ? 'true' : 'false');
-            tab.addEventListener('click', function () {
-                state.trend = one;
-                drawTrend(root);
-            });
+        var metric = state.picked.metric;
+        root.querySelector('.rwvElementsBox').hidden = !elements.length;
+        root.querySelector('.rwvElementsTitle').textContent = state.texts['elements' + metric.charAt(0).toUpperCase() + metric.substring(1)];
+        root.querySelector('.rwvElementsHelp').textContent = state.texts.elementsHelp.replace('%s', state.texts[metric]);
+        var table = root.querySelector('.rwvElements');
+        table.textContent = '';
+        var head = table.appendChild(el('thead')).appendChild(el('tr'));
+        [state.texts.element, state.texts.measured, state.texts[metric]].forEach(function (text) {
+            head.appendChild(el('th', '', text));
         });
-
-        var width = 900;
-        var height = 230;
-        var left = 56;
-        var right = 16;
-        var top = 14;
-        var bottom = 34;
-        var most = Math.max(limits.poor * 1.4, Math.max.apply(null, values.map(function (one) { return one || 0; })) * 1.1);
-        var x = function (index) { return left + index * (width - left - right) / Math.max(1, names.length - 1); };
-        var y = function (counted) { return top + (height - top - bottom) * (1 - counted / most); };
-
-        var chart = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': state.texts[metric] });
-        [['rwvBandPoor', limits.poor, most], ['rwvBandMid', limits.good, limits.poor], ['rwvBandGood', 0, limits.good]].forEach(function (band) {
-            chart.appendChild(svg('rect', { 'class': band[0], x: left, y: y(band[2]), width: width - left - right, height: y(band[1]) - y(band[2]) }));
+        var body = table.appendChild(el('tbody'));
+        elements.forEach(function (row) {
+            var counted = value(row, metric);
+            var tr = body.appendChild(el('tr'));
+            tr.appendChild(el('td')).appendChild(el('code', '', String(row.label)));
+            tr.appendChild(el('td', '', number(row.nb_vitals_pageviews)));
+            tr.appendChild(el('td')).appendChild(el('b', counted === null ? '' : 'rwvCell rwvCell' + rating(root, metric, counted), counted === null ? '' : pretty(metric, counted)));
         });
-        [0, limits.good, limits.poor].forEach(function (counted) {
-            chart.appendChild(svg('text', { x: left - 6, y: y(counted) + 4, 'text-anchor': 'end' }, pretty(metric, counted)));
-        });
-        var points = [];
-        values.forEach(function (counted, index) {
-            if (counted === null) {
-                return;
-            }
-            points.push(x(index) + ',' + y(counted));
-            var dot = chart.appendChild(svg('circle', { 'class': 'rwvDot rwv' + rating(root, metric, counted), cx: x(index), cy: y(counted), r: 4 }));
-            dot.appendChild(svg('title', {}, state.texts.valueAt.replace('%1$s', names[index].split(',')[0]).replace('%2$s', pretty(metric, counted))));
-        });
-        chart.insertBefore(svg('polyline', { 'class': 'rwvCurve', points: points.join(' ') }), chart.querySelector('circle'));
-        // A week is named by its first and last day: the first tells it apart.
-        chart.appendChild(svg('text', { x: left, y: height - 8 }, names[0].split(',')[0]));
-        chart.appendChild(svg('text', { x: width - right, y: height - 8, 'text-anchor': 'end' }, names[names.length - 1].split(',')[0]));
-
-        var box = root.querySelector('.rwvTrend');
-        box.textContent = '';
-        box.appendChild(chart);
     }
 
-    // The page views of the picked page in each step of the picked vital.
-    function drawSpread(root) {
+    // The picked value of the picked page: what it means, how many of the page views of the page
+    // were good and poor, and what it was measured on.
+    function drawDetail(root) {
         var state = root.rebelWebVitals;
         var picked = state.picked;
-        var box = root.querySelector('.rwvSpreadBox');
+        var box = root.querySelector('.rwvDetail');
         box.hidden = !picked;
         if (!picked) {
             return;
         }
-        var limits = state.metrics[picked.metric];
-        var counts = [];
+        var metric = picked.metric;
+        var limits = state.metrics[metric];
+        var counts = { Good: 0, Mid: 0, Poor: 0 };
         for (var step = 0; step <= limits.steps.length; step++) {
-            counts.push(picked.row['nb_' + picked.metric + '_' + step] || 0);
+            var upper = step < limits.steps.length ? limits.steps[step] : Infinity;
+            counts[upper <= limits.good ? 'Good' : upper > limits.poor ? 'Poor' : 'Mid'] += picked.row['nb_' + metric + '_' + step] || 0;
         }
-        var most = Math.max.apply(null, counts) || 1;
+        var all = counts.Good + counts.Mid + counts.Poor || 1;
+        var counted = value(picked.row, metric);
 
-        root.querySelector('.rwvSpreadTitle').textContent = state.texts.spreadOf.replace('%1$s', picked.row.label).replace('%2$s', state.texts[picked.metric]);
-        var bars = root.querySelector('.rwvSpread');
-        bars.textContent = '';
-        counts.forEach(function (count, index) {
-            var upper = index < limits.steps.length ? limits.steps[index] : Infinity;
-            var bar = bars.appendChild(el('i', upper <= limits.good ? 'rwvBarGood' : upper > limits.poor ? 'rwvBarPoor' : 'rwvBarMid'));
-            bar.style.height = Math.max(2, 100 * count / most) + '%';
-            var within = index < limits.steps.length ? pretty(picked.metric, limits.steps[index]) : state.texts.over.replace('%s', pretty(picked.metric, limits.steps[index - 1]));
-            bar.title = state.texts.valueAt.replace('%1$s', within).replace('%2$s', number(count));
-        });
-        var labels = root.querySelector('.rwvSpreadLabels');
+        root.querySelector('.rwvDetailTitle').textContent = state.texts.detailTitle.replace('%1$s', state.texts[metric]).replace('%2$s', picked.row.label);
+        var say = root.querySelector('.rwvDetailValue');
+        say.textContent = '';
+        say.appendChild(el('b', 'rwv' + rating(root, metric, counted), pretty(metric, counted)));
+        say.appendChild(document.createTextNode(' ' + state.texts.detailValue.replace('%1$s', pretty(metric, limits.good)).replace('%2$s', pretty(metric, limits.poor))));
+
+        root.querySelector('.rwvDetailOf').textContent = state.texts.detailOf.replace('%s', number(all));
+        var bar = root.querySelector('.rwvDetail .rwvSplit');
+        bar.textContent = '';
+        var labels = root.querySelector('.rwvDetailSplit');
         labels.textContent = '';
-        // The limits of good and poor are written under the steps they end.
-        [[0, pretty(picked.metric, 0)], [limits.steps.indexOf(limits.good) + 1, pretty(picked.metric, limits.good)],
-            [limits.steps.indexOf(limits.poor) + 1, pretty(picked.metric, limits.poor)],
-            [counts.length, state.texts.over.replace('%s', pretty(picked.metric, limits.steps[limits.steps.length - 1]))]].forEach(function (label) {
-            var at = labels.appendChild(el('span', label[0] === 0 ? 'rwvFirst' : label[0] === counts.length ? 'rwvLast' : '', label[1]));
-            at.style.left = 100 * label[0] / counts.length + '%';
+        [['Good', state.texts.splitGood], ['Mid', state.texts.splitMid], ['Poor', state.texts.splitPoor]].forEach(function (part) {
+            bar.appendChild(el('i', 'rwvBar' + part[0])).style.width = 100 * counts[part[0]] / all + '%';
+            var label = labels.appendChild(el('span'));
+            label.appendChild(el('i', 'rwvBar' + part[0]));
+            label.appendChild(el('b', '', number(counts[part[0]])));
+            label.appendChild(document.createTextNode(' ' + part[1].replace('%s', percent(counts[part[0]] / all))));
+        });
+
+        drawElements(root, []);
+        ask(root, 'getElements', { page: picked.row.label, metric: metric, filter_limit: MAX_ELEMENTS }, function (elements) {
+            if (state.picked === picked) {
+                drawElements(root, elements);
+            }
         });
     }
 
@@ -267,7 +233,15 @@
             row.label = window.piwikHelper.htmlDecode(String(row.label));
             var failed = failing(root, row);
             var tr = body.appendChild(el('tr'));
-            tr.appendChild(el('td', '', row.label));
+            var buttons = {};
+            function pick(metric) {
+                state.picked = { row: row, metric: metric };
+                table.querySelectorAll('.rwvCellPicked, .rwvRowPicked').forEach(function (one) { one.classList.remove('rwvCellPicked', 'rwvRowPicked'); });
+                buttons[metric].classList.add('rwvCellPicked');
+                tr.classList.add('rwvRowPicked');
+            }
+            var name = tr.appendChild(el('td')).appendChild(el('button', 'rwvPageName', row.label));
+            name.type = 'button';
             tr.appendChild(el('td', '', number(row.nb_vitals_pageviews)));
             state.core.forEach(function (metric) {
                 var counted = value(row, metric);
@@ -275,22 +249,22 @@
                 if (counted === null) {
                     return;
                 }
-                var pick = cell.appendChild(el('button', 'rwvCell rwvCell' + rating(root, metric, counted), pretty(metric, counted)));
-                pick.type = 'button';
-                pick.addEventListener('click', function () {
-                    state.picked = { row: row, metric: metric };
-                    table.querySelectorAll('.rwvCellPicked').forEach(function (one) { one.classList.remove('rwvCellPicked'); });
-                    pick.classList.add('rwvCellPicked');
-                    drawSpread(root);
-                });
-                if (!state.picked && failed[0] === metric) {
-                    state.picked = { row: row, metric: metric };
-                    pick.classList.add('rwvCellPicked');
-                }
+                buttons[metric] = cell.appendChild(el('button', 'rwvCell rwvCell' + rating(root, metric, counted), pretty(metric, counted)));
+                buttons[metric].type = 'button';
+                buttons[metric].setAttribute('data-metric', metric);
             });
+            // A click on a value picks that value. A click elsewhere in the row picks the page.
+            tr.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-metric]');
+                pick(button ? button.getAttribute('data-metric') : failed[0]);
+                drawDetail(root);
+            });
+            if (!state.picked) {
+                pick(failed[0]);
+            }
             tr.appendChild(el('td', '', failed.map(function (metric) { return texts[metric]; }).join(', ')));
         });
-        drawSpread(root);
+        drawDetail(root);
     }
 
     function start(root) {
@@ -298,13 +272,15 @@
             texts: JSON.parse(root.getAttribute('data-texts')),
             metrics: JSON.parse(root.getAttribute('data-metrics')),
             core: JSON.parse(root.getAttribute('data-core')),
-            periods: {},
             picked: null
         };
-        state.trend = state.core[0];
-        var overTime = root.getAttribute('data-over-time');
-        root.querySelector('.rwvOverTime').hidden = !overTime;
 
+        if (root.getAttribute('data-part') === 'pages') {
+            ask(root, 'getPages', { filter_limit: 200 }, function (pages) {
+                drawPages(root, pages);
+            });
+            return;
+        }
         ask(root, 'get', {}, function (rows) {
             var site = Array.isArray(rows) ? rows[0] : null;
             root.querySelector('.rwvReport').hidden = !site;
@@ -313,18 +289,8 @@
                 return;
             }
             drawScore(root, site);
-            state.trend = failing(root, site)[0] || state.trend;
             ask(root, 'getDevices', {}, function (devices) {
                 drawDevices(root, site, devices);
-            });
-            if (overTime) {
-                ask(root, 'get', { date: overTime }, function (periods) {
-                    state.periods = periods;
-                    drawTrend(root);
-                });
-            }
-            ask(root, 'getPages', { filter_limit: 200 }, function (pages) {
-                drawPages(root, pages);
             });
         });
     }

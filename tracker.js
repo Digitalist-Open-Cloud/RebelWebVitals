@@ -24,6 +24,8 @@
   var INP_KEPT = 10;
   var INP_PER_SKIPPED = 50;
   var MAX_ADDRESS = 500;
+  var MAX_ELEMENT = 100;
+  var MAX_CLASSES = 2;
 
   var navigation = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   // A page that was loaded ahead of time counts from when the visitor came to it.
@@ -38,7 +40,8 @@
 
   var vitals = {};
   var sent = '';
-  var shift = { score: 0, first: 0, last: 0 };
+  var elements = {};
+  var shift = { score: 0, first: 0, last: 0, largest: 0 };
   var responses = [];
   var responseCount = 0;
 
@@ -51,6 +54,46 @@
               return undefined;
           }
       };
+  }
+
+  // A name that is safe to send: a plain one without four digits in a row, which can be the
+  // number of a person or a case.
+  function plain(name) {
+      return typeof name === 'string' && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name) && !/\d{4}/.test(name);
+  }
+
+  function nameOf(element) {
+      var name = String(element.tagName).toLowerCase();
+      if (plain(element.id)) {
+          return name + '#' + element.id;
+      }
+      // The class of a drawing is not a text.
+      var classes = String((element.getAttribute && element.getAttribute('class')) || '').split(/\s+/);
+      for (var i = 0, kept = 0; i < classes.length && kept < MAX_CLASSES; i++) {
+          if (plain(classes[i])) {
+              name += '.' + classes[i];
+              kept++;
+          }
+      }
+      return name;
+  }
+
+  // An element by its tag, ID and classes, after the nearest part of the page that has an ID:
+  // "#main img.hero". Never its text.
+  function describe(node) {
+      while (node && node.nodeType !== 1) {
+          node = node.parentNode;
+      }
+      if (!node || !/^[A-Za-z0-9-]+$/.test(String(node.tagName))) {
+          return '';
+      }
+      var name = nameOf(node);
+      for (var parent = node.parentNode; name.indexOf('#') === -1 && parent && parent.nodeType === 1; parent = parent.parentNode) {
+          if (plain(parent.id)) {
+              name = '#' + parent.id + ' ' + name;
+          }
+      }
+      return name.length > MAX_ELEMENT ? '' : name;
   }
 
   function observe(type, each, options) {
@@ -81,6 +124,7 @@
   function onLargestPaint(entry) {
       if (entry.startTime < firstHidden) {
           vitals.lcp = Math.max(0, entry.startTime - start);
+          elements.lcp = describe(entry.element);
       }
   }
 
@@ -97,6 +141,11 @@
       }
       shift.last = entry.startTime;
       vitals.cls = Math.max(vitals.cls || 0, shift.score);
+      // ponytail: the element of the largest single shift, which is not always in the worst window.
+      if (entry.value > shift.largest && entry.sources && entry.sources[0]) {
+          shift.largest = entry.value;
+          elements.cls = describe(entry.sources[0].node);
+      }
   }
 
   // A click is several events with one ID. The response to it is as slow as its slowest event.
@@ -107,7 +156,10 @@
       }
       for (var i = 0; i < responses.length; i++) {
           if (responses[i].id === id) {
-              responses[i].duration = Math.max(responses[i].duration, entry.duration);
+              if (entry.duration > responses[i].duration) {
+                  responses[i].duration = entry.duration;
+                  responses[i].element = describe(entry.target) || responses[i].element;
+              }
               return;
           }
       }
@@ -116,7 +168,7 @@
           return;
       }
       responseCount++;
-      responses.push({ id: id, duration: entry.duration });
+      responses.push({ id: id, duration: entry.duration, element: describe(entry.target) });
       responses.sort(function (a, b) {
           return b.duration - a.duration;
       });
@@ -129,7 +181,7 @@
       }
       // The browser counts every response, also the fast ones it does not tell.
       var count = Math.max(responseCount, performance.interactionCount || 0);
-      return responses[Math.min(responses.length - 1, Math.floor(count / INP_PER_SKIPPED))].duration;
+      return responses[Math.min(responses.length - 1, Math.floor(count / INP_PER_SKIPPED))];
   }
 
   function request() {
@@ -140,7 +192,9 @@
       if (vitals.ttfb === undefined && navigation && navigation.responseStart > 0) {
           vitals.ttfb = Math.max(0, navigation.responseStart - start);
       }
-      vitals.inp = responsiveness();
+      var response = responsiveness();
+      vitals.inp = response && response.duration;
+      elements.inp = response && response.element;
 
       var parts = '';
       var names = ['lcp', 'inp', 'cls', 'fcp', 'ttfb'];
@@ -148,6 +202,9 @@
           var value = vitals[names[i]];
           if (typeof value === 'number' && isFinite(value)) {
               parts += '&rwv_' + names[i] + '=' + Math.round(names[i] === 'cls' ? value * 1000 : value);
+              if (elements[names[i]]) {
+                  parts += '&rwv_' + names[i] + '_e=' + encodeURIComponent(elements[names[i]]);
+              }
           }
       }
       return parts ? 'ca=1&rwv=1' + parts + '&rwv_u=' + encodeURIComponent(address) : '';

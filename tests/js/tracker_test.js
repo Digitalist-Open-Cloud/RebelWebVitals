@@ -155,3 +155,32 @@ Deno.test("nothing is sent without a tracker that knows its website, or in a bro
   const src = Deno.readTextFileSync(new URL("../../tracker.js", import.meta.url));
   new Function("window", "document", "performance", src)({}, {}, undefined);
 });
+
+// An element of the page, with the elements it is in.
+const element = (tagName, { id = "", classes = "", parent = null } = {}) => ({ nodeType: 1, tagName, id, getAttribute: (name) => (name === "class" ? classes : null), parentNode: parent });
+
+Deno.test("the element behind a value is sent by its tag, ID and classes, after the part of the page it is in", () => {
+  const main = element("MAIN", { id: "main", parent: element("BODY") });
+  const env = load();
+  env.tell("largest-contentful-paint", { startTime: 900, element: element("H1", { parent: main }) }, { startTime: 2100, element: element("IMG", { classes: "hero wide extra", parent: element("DIV", { parent: main }) }) });
+  env.tell("layout-shift",
+    { value: 0.02, startTime: 1000, hadRecentInput: false, sources: [{ node: element("P") }] },
+    { value: 0.2, startTime: 1200, hadRecentInput: false, sources: [{ node: { nodeType: 3, parentNode: element("DIV", { id: "banner", parent: main }) } }] });
+  env.tell("event", { interactionId: 1, duration: 300, target: element("BUTTON", { classes: "menu", parent: element("NAV") }) }, { interactionId: 2, duration: 90, target: element("A") });
+
+  env.hide();
+
+  assertEquals([env.last().rwv_lcp_e, env.last().rwv_cls_e, env.last().rwv_inp_e], ["#main img.hero.wide", "div#banner", "button.menu"]);
+});
+
+Deno.test("a name that can be the number of a person, or is not a plain name, is not sent", () => {
+  const env = load();
+  env.tell("largest-contentful-paint", { startTime: 900, element: element("DIV", { id: "customer-19871203", classes: "card user_12345 a@b plain", parent: element("SECTION", { id: "order:7" }) }) });
+  env.hide();
+  assertEquals(env.last().rwv_lcp_e, "div.card.plain");
+
+  const gone = load();
+  gone.tell("largest-contentful-paint", { startTime: 900, element: null });
+  gone.hide();
+  assertEquals("rwv_lcp_e" in gone.last(), false);
+});

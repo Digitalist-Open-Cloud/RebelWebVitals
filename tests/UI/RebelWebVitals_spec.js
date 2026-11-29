@@ -28,7 +28,7 @@ describe('RebelWebVitals', function () {
             return [...category.querySelectorAll('ul a')].map((link) => link.textContent.trim()).slice(1);
         });
 
-        expect(menu).to.deep.equal(['Overview', 'Pages', 'Devices']);
+        expect(menu).to.deep.equal(['Overview', 'Pages', 'Devices', 'Browsers']);
     });
 
     it('should say whether the website passes and which vitals are over their limit', async function () {
@@ -45,27 +45,41 @@ describe('RebelWebVitals', function () {
         expect((await texts('.rwvDevices'))[0]).to.contain('LCP by kind of device Desktop 5 s');
     });
 
-    it('should draw a vital over the latest periods, and another when its tab is picked', async function () {
-        expect(await texts('.rwvTabs .rwvTabOn')).to.deep.equal(['LCP']);
-        const dots = () => page.evaluate(() => [...document.querySelectorAll('.rwvTrend circle title')].map((title) => title.textContent));
-        expect(await dots()).to.deep.equal(['2024-03-05: 5 s']);
+    it('should have the graph of Matomo for the vitals over time, with LCP drawn and the other values to pick', async function () {
+        await page.waitForSelector('.dataTableVizEvolution .jqplot-target');
 
-        await page.click('.rwvTabs button:nth-child(3)');
-
-        expect(await dots()).to.deep.equal(['2024-03-05: 0.3']);
+        const graph = await page.evaluate(() => {
+            const props = JSON.parse(document.querySelector('.dataTableVizEvolution').getAttribute('data-params'));
+            return [props.module, props.action, props.columns];
+        });
+        expect(graph.slice(0, 2)).to.deep.equal(['RebelWebVitals', 'getEvolutionGraph']);
+        expect(String(graph[2])).to.equal('lcp_p75');
     });
 
-    it('should list the pages that fail a vital, and show how the picked value is spread', async function () {
-        const rows = await texts('.rwvPages tbody tr');
+    it('should list the pages that fail a vital, and tell what is behind the picked value of the picked page', async function () {
+        const rows = await texts('.rwvPages:not(.rwvElements) tbody tr');
 
         expect(rows.length).to.equal(1);
         expect(rows[0]).to.match(/^http:\/\/example\.org\/slow 4 .* LCP, INP, CLS$/);
-        expect(await texts('.rwvSpreadTitle')).to.deep.equal(['http://example.org/slow: how its LCP is spread']);
-        expect(await page.evaluate(() => document.querySelectorAll('.rwvSpread i').length)).to.equal(13);
+        expect(await texts('.rwvRowPicked td:first-child')).to.deep.equal(['http://example.org/slow']);
+        expect(await texts('.rwvDetailTitle')).to.deep.equal(['LCP on http://example.org/slow']);
+        expect(await texts('.rwvDetailValue')).to.deep.equal(['6 s is the value three in four page views of this page are within. Good is within 2.5 s, poor is over 4 s.']);
+        expect(await texts('.rwvDetailOf, .rwvDetailSplit span')).to.deep.equal(['Its 4 measured page views:', '0 good (0%)', '1 need improvement (25%)', '3 poor (75%)']);
+        await page.waitForSelector('.rwvElements tbody tr');
+        expect(await texts('.rwvElementsTitle')).to.deep.equal(['The largest text or picture on this page']);
+        expect(await texts('.rwvElements tbody tr')).to.deep.equal(['#main img.hero 3 9 s', 'h1 1 2.9 s']);
 
-        await page.click('.rwvPages tbody tr td:nth-child(5) button');
+        await page.click('.rwvPages:not(.rwvElements) tbody tr td:nth-child(5) button');
+        await page.waitForNetworkIdle();
 
-        expect(await texts('.rwvSpreadTitle')).to.deep.equal(['http://example.org/slow: how its CLS is spread']);
+        expect(await texts('.rwvDetailTitle')).to.deep.equal(['CLS on http://example.org/slow']);
+        expect(await texts('.rwvElementsTitle')).to.deep.equal(['What moved on this page']);
+        expect((await texts('.rwvElements tbody tr')).map((row) => row.split(' 4 ')[0])).to.deep.equal(['#main div.banner']);
+
+        await page.click('.rwvPages:not(.rwvElements) tbody tr .rwvPageName');
+        await page.waitForNetworkIdle();
+
+        expect(await texts('.rwvDetailTitle')).to.deep.equal(['LCP on http://example.org/slow']);
     });
 
     it('should have the pages as a table of Matomo', async function () {

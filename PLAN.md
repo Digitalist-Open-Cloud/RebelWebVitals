@@ -21,7 +21,8 @@ What is left to do in RebelWebVitals, in the order it is worth doing.
 
 Pick by what the first users run into.
 
-- The element behind a slow LCP, a shift or a slow response.
-- A segment for page views with a poor vital.
+- The element of the shifts is the one of the largest single shift, which is not always in the
+  worst window.
+- Segments on the value of a vital, such as LCP over four seconds.
 - Settings for the fixed limits: 500 page views stored for a visit
   (`ActionVitals::MAX_PAGE_VIEWS_PER_VISIT`).

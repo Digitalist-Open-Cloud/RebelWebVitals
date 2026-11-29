@@ -41,6 +41,23 @@ class Vitals
     public const STEPS = 13;
 
     /**
+     * Whether one of the vitals that decide is poor in a page view. A vital that was not measured
+     * is not poor.
+     *
+     * @param array<string, mixed> $values the value of each vital, as it is counted
+     */
+    public static function hasPoorCoreVital(array $values): bool
+    {
+        foreach (self::CORE as $metric) {
+            if (($values[$metric] ?? 0) > self::METRICS[$metric]['poor']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The column with the page views whose value of a vital is in a step, 0 for the lowest.
      */
     public static function column(string $metric, int $step): string

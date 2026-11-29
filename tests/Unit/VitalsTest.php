@@ -75,6 +75,7 @@ class VitalsTest extends TestCase
         $this->assertSame([
             'idpageview' => 'aB12cd', 'page_url' => 'https://example.org/o&#039;neil/page',
             'lcp' => 2400, 'inp' => null, 'cls' => 87, 'fcp' => null, 'ttfb' => null,
+            'lcp_element' => '', 'inp_element' => '', 'cls_element' => '',
         ], $row);
     }
 
@@ -83,6 +84,36 @@ class VitalsTest extends TestCase
         $row = VitalsReport::fromRequestParams(['rwv' => '1', 'pv_id' => 'abc', 'rwv_lcp' => '99999999', 'rwv_cls' => '99999999', 'rwv_u' => 'javascript:alert(1)', 'url' => 'https://example.org/page?x=1']);
 
         $this->assertSame([600000, 100000, 'https://example.org/page'], [$row['lcp'], $row['cls'], $row['page_url']]);
+    }
+
+    /**
+     * @dataProvider getElements
+     */
+    public function testTheElementBehindAValueIsKeptOnlyWhenItIsTagsIdsAndClasses(string $sent, string $kept)
+    {
+        $row = VitalsReport::fromRequestParams(['rwv' => '1', 'pv_id' => 'abc', 'rwv_lcp' => '100', 'rwv_lcp_e' => $sent, 'rwv_inp_e' => 'button']);
+
+        $this->assertSame($kept, $row['lcp_element']);
+        // An element without its value says nothing.
+        $this->assertSame('', $row['inp_element']);
+    }
+
+    public function getElements(): array
+    {
+        return [
+            ['#main img.hero', '#main img.hero'],
+            ['h1', 'h1'],
+            ['<img src=x onerror=alert(1)>', ''],
+            ['a[href="mailto:a@example.org"]', ''],
+            ['div#customer-19871203', ''],
+            [str_repeat('div.a ', 20), ''],
+        ];
+    }
+
+    public function testAPageViewIsPoorWhenACoreVitalIsOverItsLimit()
+    {
+        $this->assertTrue(Vitals::hasPoorCoreVital(['lcp' => 4001, 'inp' => 100, 'cls' => null]));
+        $this->assertFalse(Vitals::hasPoorCoreVital(['lcp' => 4000, 'inp' => null, 'cls' => 250, 'fcp' => 9000, 'ttfb' => 9000]));
     }
 
     /**

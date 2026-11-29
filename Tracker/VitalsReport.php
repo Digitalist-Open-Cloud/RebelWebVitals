@@ -23,6 +23,7 @@ class VitalsReport
     private const MAX_VALUE = 600000;
     private const MAX_CLS = 100000;
     private const MAX_ADDRESS = 500;
+    private const MAX_ELEMENT = 100;
 
     /**
      * The columns to store, or null when the request holds no page view with a vital.
@@ -44,8 +45,27 @@ class VitalsReport
             $row[$metric] = is_numeric($value) && $value >= 0 ? (int) min($metric === 'cls' ? self::MAX_CLS : self::MAX_VALUE, round((float) $value)) : null;
             $measured = $measured || $row[$metric] !== null;
         }
+        foreach (Vitals::CORE as $metric) {
+            $row[$metric . '_element'] = $row[$metric] === null ? '' : self::element($params[self::PARAMETER . '_' . $metric . '_e'] ?? '');
+        }
 
         return $measured ? $row : null;
+    }
+
+    /**
+     * The element behind a value as the tracker describes it: tag names, IDs and classes, such as
+     * "#main img.hero". Anything else is not kept, and neither is a name with four digits in a
+     * row, which can be the number of a person or a case.
+     *
+     * @param mixed $element
+     */
+    private static function element($element): string
+    {
+        if (!is_string($element) || strlen($element) > self::MAX_ELEMENT || preg_match('/^[A-Za-z0-9_#. -]+$/D', $element) !== 1 || preg_match('/[0-9]{4}/', $element) === 1) {
+            return '';
+        }
+
+        return trim($element);
     }
 
     /**

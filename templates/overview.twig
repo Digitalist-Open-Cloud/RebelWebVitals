@@ -1,4 +1,5 @@
-<div class="rebelWebVitals" data-texts="{{ texts|json_encode }}" data-metrics="{{ metrics|json_encode }}" data-core="{{ core|json_encode }}" data-over-time="{{ overTime }}">
+<div class="rebelWebVitals" data-part="{{ part }}" data-texts="{{ texts|json_encode }}" data-metrics="{{ metrics|json_encode }}" data-core="{{ core|json_encode }}">
+{% if part == 'score' %}
     <p class="rwvHelp">{{ 'RebelWebVitals_Help'|translate }}</p>
 
     <div class="rwvReport" hidden>
@@ -6,21 +7,22 @@
         <div class="rwvTiles rwvCore"></div>
         <div class="rwvTiles rwvMore"></div>
         <p class="rwvHelp">{{ 'RebelWebVitals_PercentileHelp'|translate }}</p>
-
-        <div class="rwvOverTime">
-            <h3>{{ 'RebelWebVitals_OverTime'|translate }}</h3>
-            <div class="rwvTabs" role="tablist"></div>
-            <div class="rwvTrend"></div>
-        </div>
-
-        <h3>{{ 'RebelWebVitals_PagesThatNeedWork'|translate }}</h3>
-        <p class="rwvHelp">{{ 'RebelWebVitals_PagesHelp'|translate }}</p>
-        <div class="rwvScroll"><table class="rwvPages"></table></div>
-        <p class="rwvHelp rwvAllPass" hidden></p>
-        <div class="rwvSpreadBox" hidden>
-            <h4 class="rwvSpreadTitle"></h4>
-            <div class="rwvSpread"></div>
-            <div class="rwvSpreadLabels"></div>
+    </div>
+{% else %}
+    <p class="rwvHelp">{{ 'RebelWebVitals_PagesHelp'|translate }}</p>
+    <div class="rwvScroll"><table class="rwvPages"></table></div>
+    <p class="rwvHelp rwvAllPass" hidden></p>
+    <div class="rwvDetail" hidden>
+        <h4 class="rwvDetailTitle"></h4>
+        <p class="rwvDetailValue"></p>
+        <p class="rwvDetailOf"></p>
+        <div class="rwvSplit"></div>
+        <div class="rwvDetailSplit"></div>
+        <div class="rwvElementsBox" hidden>
+            <h5 class="rwvElementsTitle"></h5>
+            <p class="rwvHelp rwvElementsHelp"></p>
+            <div class="rwvScroll"><table class="rwvPages rwvElements"></table></div>
         </div>
     </div>
+{% endif %}
 </div>

@@ -9,27 +9,28 @@
 
 namespace Piwik\Plugins\RebelWebVitals\Widgets;
 
-use Piwik\Period\Factory as PeriodFactory;
 use Piwik\Piwik;
 use Piwik\Plugins\RebelWebVitals\Categories\OverviewSubcategory;
 use Piwik\Plugins\RebelWebVitals\Categories\WebVitalsCategory;
 use Piwik\Plugins\RebelWebVitals\Vitals;
 use Piwik\Request;
-use Piwik\Site;
 use Piwik\Widget\Widget;
 use Piwik\Widget\WidgetConfig;
 
 /**
- * The page of the website's web vitals. Its script asks the API for them.
+ * Whether the website passes the Core Web Vitals, and each vital with its value. Its script asks
+ * the API for them. The pages that need work are the same template with another part.
  */
 class GetOverview extends Widget
 {
-    // The periods a vital is shown over, the one of the page included.
-    private const PERIODS_OVER_TIME = 12;
+    protected const PART = 'score';
+    protected const NAME = WebVitalsCategory::ID;
+    protected const ORDER = 1;
 
     private const TEXTS = [
         'passes', 'passesNot', 'overItsLimit', 'goodOf', 'goodWithin', 'measuredPageViews', 'shareGood', 'sharePoor', 'byDevice',
-        'page', 'measured', 'holdsItBack', 'allPagesPass', 'spreadOf', 'over', 'valueAt',
+        'page', 'measured', 'holdsItBack', 'allPagesPass', 'element', 'elementsHelp', 'elementsLcp', 'elementsInp', 'elementsCls',
+        'detailTitle', 'detailValue', 'detailOf', 'splitGood', 'splitMid', 'splitPoor',
         'lcp', 'inp', 'cls', 'fcp', 'ttfb', 'lcpWhat', 'inpWhat', 'clsWhat', 'fcpWhat', 'ttfbWhat',
     ];
 
@@ -37,30 +38,20 @@ class GetOverview extends Widget
     {
         $config->setCategoryId(WebVitalsCategory::ID);
         $config->setSubcategoryId(OverviewSubcategory::ID);
-        $config->setName(WebVitalsCategory::ID);
+        $config->setName(static::NAME);
         $config->setIsWide();
-        $config->setOrder(1);
+        $config->setOrder(static::ORDER);
     }
 
     public function render()
     {
-        $request = Request::fromRequest();
-        $idSite = $request->getIntegerParameter('idSite', 0);
-        Piwik::checkUserHasViewAccess($idSite);
-
-        // A range has no periods before it to compare with.
-        $period = $request->getStringParameter('period', '');
-        $overTime = '';
-        if ($period !== 'range') {
-            $end = PeriodFactory::makePeriodFromQueryParams(Site::getTimezoneFor($idSite), $period, $request->getStringParameter('date', 'today'))->getDateStart();
-            $overTime = $end->subPeriod(self::PERIODS_OVER_TIME - 1, $period)->toString() . ',' . $end->toString();
-        }
+        Piwik::checkUserHasViewAccess(Request::fromRequest()->getIntegerParameter('idSite', 0));
 
         $texts = ['noData' => Piwik::translate('RebelWebVitals_NoData')];
         foreach (self::TEXTS as $text) {
             $texts[$text] = Piwik::translate('RebelWebVitals_' . ucfirst($text));
         }
 
-        return $this->renderTemplate('overview', ['texts' => $texts, 'overTime' => $overTime, 'metrics' => Vitals::METRICS, 'core' => Vitals::CORE]);
+        return $this->renderTemplate('overview', ['texts' => $texts, 'part' => static::PART, 'metrics' => Vitals::METRICS, 'core' => Vitals::CORE]);
     }
 }

@@ -68,6 +68,73 @@ class TrackingTest extends IntegrationTestCase
         $this->assertEquals([2600, 90, 120, 900, 200], [$log[0]['lcp'], $log[0]['cls'], $log[0]['inp'], $log[0]['fcp'], $log[0]['ttfb']]);
     }
 
+    public function testAnElementFollowsItsValueAndThePageViewIsPoorOnceAValueIs()
+    {
+        $tracker = SiteWithVitals::startVisit(1);
+        SiteWithVitals::trackVitals($tracker, SiteWithVitals::HOME, ['rwv_lcp' => 1800, 'rwv_lcp_e' => 'h1', 'rwv_inp' => 300, 'rwv_inp_e' => 'button.menu', 'rwv_cls' => 50, 'rwv_cls_e' => 'div.banner']);
+        $this->assertEquals(0, $this->getLog()[0]['poor']);
+
+        SiteWithVitals::trackVitals($tracker, SiteWithVitals::HOME, ['rwv_lcp' => 2600, 'rwv_lcp_e' => 'img.hero', 'rwv_inp' => 120, 'rwv_inp_e' => 'a.link', 'rwv_cls' => 400, 'rwv_cls_e' => 'div.ad']);
+
+        $log = $this->getLog()[0];
+        // The latest largest paint, the slowest response and the largest shifts.
+        $this->assertSame(['img.hero', 'button.menu', 'div.ad'], [$log['lcp_element'], $log['inp_element'], $log['cls_element']]);
+        $this->assertEquals(1, $log['poor']);
+    }
+
+    public function testTheElementsBehindAVitalOfAPageAreReportedWithTheirValues()
+    {
+        SiteWithVitals::trackVitalsOfEightPageViews();
+
+        $elements = Request::processRequest('RebelWebVitals.getElements', [
+            'idSite' => 1, 'period' => 'day', 'date' => self::DAY, 'page' => SiteWithVitals::SLOW, 'metric' => 'lcp', 'format_metrics' => 0,
+        ]);
+
+        $this->assertSame(['#main img.hero', 'h1'], $elements->getColumn('label'));
+        $this->assertEquals([3, 1], $elements->getColumn('nb_vitals_pageviews'));
+        $this->assertGreaterThan(4, $elements->getRowFromLabel('#main img.hero')->getColumn('lcp_p75'));
+        $this->assertLessThan(4, $elements->getRowFromLabel('h1')->getColumn('lcp_p75'));
+        $this->assertFalse($elements->getFirstRow()->getColumn('inp_p75'));
+        $this->assertSame(['button.menu'], VitalsApi::getInstance()->getElements(1, 'day', self::DAY, SiteWithVitals::SLOW, 'inp')->getColumn('label'));
+        $this->assertSame(0, VitalsApi::getInstance()->getElements(1, 'day', self::DAY, SiteWithVitals::HOME, 'lcp')->getRowsCount());
+    }
+
+    public function testTheElementsAreOfACoreVitalAndNeedViewAccess()
+    {
+        try {
+            VitalsApi::getInstance()->getElements(1, 'day', self::DAY, SiteWithVitals::SLOW, 'fcp');
+            $this->fail('A vital without elements was taken');
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('lcp, inp and cls', $e->getMessage());
+        }
+
+        FakeAccess::$superUser = false;
+        FakeAccess::$idSitesView = [1];
+        $this->expectException(NoAccessException::class);
+        VitalsApi::getInstance()->getElements(2, 'day', self::DAY, SiteWithVitals::SLOW, 'lcp');
+    }
+
+    public function testTheVisitsWithAPoorVitalCanBePickedWithASegment()
+    {
+        SiteWithVitals::trackVitalsOfEightPageViews();
+        // A visit with a good page view and a poor one is one visit with a poor vital.
+        $both = SiteWithVitals::startVisit(1);
+        SiteWithVitals::trackVitals($both, SiteWithVitals::HOME, ['rwv_lcp' => 1000]);
+        $both->setPageviewId('second');
+        SiteWithVitals::trackVitals($both, SiteWithVitals::SLOW, ['rwv_cls' => 900]);
+        // A visit that told no vitals is in neither.
+        SiteWithVitals::startVisit(1);
+
+        $visits = function (string $segment) {
+            return VisitsSummaryApi::getInstance()->get(1, 'day', self::DAY, $segment)->getFirstRow()->getColumn('nb_visits');
+        };
+
+        // Of the slow page, 2800 ms is not poor by itself, but its shifts and responses are.
+        $this->assertEquals([10, 5, 5], [$visits(''), $visits('webVitalsPoor==1'), $visits('webVitalsPoor==0')]);
+        // A segment picks visits: the good page view of the visit with a poor one is counted too.
+        $this->assertEquals(6, $this->report('get', 'day', 'webVitalsPoor==1')->getFirstRow()->getColumn('nb_vitals_pageviews'));
+    }
+
     public function testAnotherPageViewOfTheVisitHasARowOfItsOwn()
     {
         $tracker = SiteWithVitals::startVisit(1);
@@ -132,6 +199,24 @@ class TrackingTest extends IntegrationTestCase
         $this->assertSame(['Desktop', 'Smartphone'], $devices->getColumn('label'));
         $this->assertEquals([8, 1], $devices->getColumn('nb_vitals_pageviews'));
         $this->assertEquals(1.0, $devices->getRowFromLabel('Smartphone')->getColumn('lcp_poor_rate'));
+    }
+
+    public function testTheBrowsersAndTheirVersionsAreReported()
+    {
+        SiteWithVitals::trackVitalsOfEightPageViews();
+        $safari = SiteWithVitals::startVisit(1, self::DAY, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+        SiteWithVitals::trackVitals($safari, SiteWithVitals::HOME, ['rwv_lcp' => 7000]);
+
+        $browsers = $this->report('getBrowsers');
+        $versions = $this->report('getBrowserVersions');
+
+        $this->assertCount(2, $browsers->getRows());
+        $this->assertEquals([8, 1], $browsers->getColumn('nb_vitals_pageviews'));
+        $this->assertEquals(1.0, $browsers->getRowFromLabel('Mobile Safari')->getColumn('lcp_poor_rate'));
+        $this->assertFalse($browsers->getRowFromLabel('Mobile Safari')->getColumn('inp_p75'));
+        $this->assertEquals(1, $versions->getRowFromLabel('Mobile Safari 17.0')->getColumn('nb_vitals_pageviews'));
+        $this->assertSame('plugins/Morpheus/icons/dist/browsers/MF.png', $browsers->getRowFromLabel('Mobile Safari')->getMetadata('logo'));
+        $this->assertSame('plugins/Morpheus/icons/dist/browsers/MF.png', $versions->getRowFromLabel('Mobile Safari 17.0')->getMetadata('logo'));
     }
 
     public function testTheDaysOfAWeekAreAddedUpBeforeTheValueIsWorkedOut()
@@ -230,7 +315,7 @@ class TrackingTest extends IntegrationTestCase
 
     public function getMethods(): array
     {
-        return [['get'], ['getPages'], ['getDevices']];
+        return [['get'], ['getPages'], ['getDevices'], ['getBrowsers'], ['getBrowserVersions']];
     }
 
     /**

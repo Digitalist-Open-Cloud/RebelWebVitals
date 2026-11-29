@@ -37,7 +37,7 @@ class SiteWithVitals extends Fixture
     }
 
     /**
-     * Four page views of the start page, all good, and four of a slow page.
+     * Four page views of the start page, all good, and four of a slow page, three of them poor.
      */
     public static function trackVitalsOfEightPageViews(string $day = self::DAY): void
     {
@@ -45,7 +45,11 @@ class SiteWithVitals extends Fixture
             self::trackVitals(self::startVisit(1, $day), self::HOME, ['rwv_lcp' => $lcp, 'rwv_inp' => 80, 'rwv_cls' => 20, 'rwv_fcp' => 900, 'rwv_ttfb' => 150]);
         }
         foreach ([2800, 4500, 5200, 9000] as $lcp) {
-            self::trackVitals(self::startVisit(1, $day), self::SLOW, ['rwv_lcp' => $lcp, 'rwv_inp' => 450, 'rwv_cls' => 300, 'rwv_fcp' => 2400, 'rwv_ttfb' => 900]);
+            self::trackVitals(self::startVisit(1, $day), self::SLOW, [
+                'rwv_lcp' => $lcp, 'rwv_inp' => 450, 'rwv_cls' => 300, 'rwv_fcp' => 2400, 'rwv_ttfb' => 900,
+                // The slowest ones have the large picture, the others the heading.
+                'rwv_lcp_e' => $lcp > 4000 ? '#main img.hero' : 'h1', 'rwv_inp_e' => 'button.menu', 'rwv_cls_e' => '#main div.banner',
+            ]);
         }
     }
 
