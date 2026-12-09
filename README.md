@@ -21,7 +21,7 @@ LCP, INP and CLS are the Core Web Vitals.
 
 ## Requirements
 
-- Matomo 5.14.1 or newer, PHP 8.3 or newer.
+- Matomo 6 or newer, PHP 8.3 or newer.
 - The website is tracked with Matomo's JavaScript tracker, `matomo.js`.
 
 ## Installation
