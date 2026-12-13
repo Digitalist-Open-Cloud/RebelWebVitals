@@ -1,0 +1,45 @@
+publiccodeYmlVersion: "0"
+
+name: "Rebel Web Vitals"
+url: "https://github.com/Digitalist-Open-Cloud/RebelWebVitals"
+platforms:
+  - web
+categories:
+  - data-analytics
+  - seo
+developmentStatus: stable
+softwareType: addon
+
+organisation:
+  uri: "https://digitalist.cloud"
+  name: Digitalist Open Cloud
+
+description:
+  en:
+    shortDescription: "Shows how fast a website is for its real visitors: the Core Web Vitals LCP, INP and CLS, and FCP and TTFB."
+    longDescription: |
+      Rebel Web Vitals is a plugin for Matomo that measures the web vitals in the browser of
+      each visitor and reports them for the website, for each page and for each kind of
+      device. It reports Largest Contentful Paint, Interaction to Next Paint, Cumulative
+      Layout Shift, First Contentful Paint and Time to First Byte, as the value that 75
+      percent of the page views are within.
+    features:
+      - "Core Web Vitals from real visitors"
+      - "Per website, per page and per kind of device"
+      - "The share of good and poor page views"
+      - "Values over time"
+
+legal:
+  license: GPL-3.0-or-later
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Digitalist Open Cloud
+      email: cloud@digitalist.com
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - en
+    - sv
